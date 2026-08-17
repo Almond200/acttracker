@@ -1,0 +1,975 @@
+<title>Red Book Ledger</title>
+
+<style>
+/* ---------------------------------------------------------------- tokens */
+:root{
+  --paper:#F7F5F5;
+  --surface:#FFFFFF;
+  --surface-2:#F1EDEC;
+  --ink:#23201F;
+  --ink-2:#5C5350;
+  --ink-3:#8B8180;
+  --rule:#DDD8D6;
+  --rule-2:#C9C2BF;
+  --graphite:#3A3532;
+  --graphite-ink:#F7F5F5;
+  --accent:#8C2318;
+  --accent-soft:#F3E3E0;
+  --good:#2F6B4F;
+  --good-soft:#E2EFE8;
+  --warn:#A8761C;
+  --warn-soft:#F7ECD8;
+  --shadow:0 1px 2px rgba(35,32,31,.06),0 6px 20px -12px rgba(35,32,31,.22);
+
+  --f-ui:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#1A1717;
+    --surface:#221E1E;
+    --surface-2:#2B2625;
+    --ink:#EDE9E7;
+    --ink-2:#B5ACA9;
+    --ink-3:#847A77;
+    --rule:#38322F;
+    --rule-2:#4A423F;
+    --graphite:#CFC7C3;
+    --graphite-ink:#1A1717;
+    --accent:#D9584A;
+    --accent-soft:#3A2320;
+    --good:#6FBF95;
+    --good-soft:#1E3229;
+    --warn:#DCA84A;
+    --warn-soft:#332818;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px -12px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1A1717;
+  --surface:#221E1E;
+  --surface-2:#2B2625;
+  --ink:#EDE9E7;
+  --ink-2:#B5ACA9;
+  --ink-3:#847A77;
+  --rule:#38322F;
+  --rule-2:#4A423F;
+  --graphite:#CFC7C3;
+  --graphite-ink:#1A1717;
+  --accent:#D9584A;
+  --accent-soft:#3A2320;
+  --good:#6FBF95;
+  --good-soft:#1E3229;
+  --warn:#DCA84A;
+  --warn-soft:#332818;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px -12px rgba(0,0,0,.7);
+}
+
+/* ---------------------------------------------------------------- base */
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--f-ui);
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 96px}
+h1,h2,h3{text-wrap:balance;margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+
+.eyebrow{
+  font:600 10.5px/1 var(--f-mono);
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);
+}
+
+/* ---------------------------------------------------------------- header */
+header{
+  display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;
+  justify-content:space-between;
+  padding-bottom:18px;border-bottom:2px solid var(--ink);
+}
+.brand{display:flex;gap:14px;align-items:center}
+.spine{
+  width:11px;height:52px;border-radius:2px;flex:none;
+  background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 62%,var(--ink)));
+}
+h1{font-size:27px;font-weight:680;letter-spacing:-.022em;line-height:1.05}
+.sub{color:var(--ink-2);font-size:13.5px;margin-top:3px}
+.hbtns{display:flex;gap:8px}
+
+button,select{font-family:inherit;font-size:13px;color:var(--ink)}
+.btn{
+  background:var(--surface);border:1px solid var(--rule-2);border-radius:7px;
+  padding:7px 12px;cursor:pointer;line-height:1.2;
+}
+.btn:hover{border-color:var(--ink-3);background:var(--surface-2)}
+
+/* ---------------------------------------------------------------- meters */
+.meters{
+  display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:1px;
+  background:var(--rule);border:1px solid var(--rule);border-radius:10px;
+  overflow:hidden;margin:20px 0 6px;
+}
+.meter{background:var(--surface);padding:12px 14px 13px}
+.meter.total{background:var(--surface-2)}
+.meter .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.meter .num{
+  font:620 20px/1 var(--f-mono);letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;margin-top:7px;
+}
+.meter .num small{font-size:11.5px;font-weight:500;color:var(--ink-3);letter-spacing:0}
+.bar{height:4px;border-radius:2px;background:var(--rule);margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--graphite);transition:width .35s ease}
+.meter.total .bar i{background:var(--accent)}
+.meter.full .bar i{background:var(--good)}
+.hint{color:var(--ink-3);font-size:12px;margin:0 0 22px}
+
+/* ---------------------------------------------------------------- tabs */
+.controls{
+  display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:20;
+  background:color-mix(in srgb,var(--paper) 92%,transparent);
+  backdrop-filter:blur(8px);
+  padding:10px 0;margin-bottom:4px;border-bottom:1px solid var(--rule);
+}
+.tabs{display:flex;gap:2px;background:var(--surface-2);padding:3px;border-radius:9px}
+.tab{
+  background:none;border:0;padding:7px 13px;border-radius:7px;cursor:pointer;
+  font-size:13px;font-weight:530;color:var(--ink-2);line-height:1.2;
+}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:620}
+select{
+  background:var(--surface);border:1px solid var(--rule-2);border-radius:7px;
+  padding:7px 9px;max-width:min(62vw,320px);
+}
+
+/* ---------------------------------------------------------------- rows */
+.book{margin-top:26px}
+.bookhead{
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  padding-bottom:7px;border-bottom:1.5px solid var(--ink);margin-bottom:2px;
+}
+.bookhead h2{font-size:16px;font-weight:640;letter-spacing:-.012em}
+.bookhead .yr{font:500 11.5px var(--f-mono);color:var(--ink-3)}
+.bookhead .tally{
+  margin-left:auto;font:600 11px var(--f-mono);color:var(--ink-2);
+  font-variant-numeric:tabular-nums;
+}
+.booknote{
+  font-size:12.5px;color:var(--ink-2);margin:8px 0 2px;padding:8px 11px;
+  background:var(--surface-2);border-radius:7px;border-left:2px solid var(--rule-2);
+}
+
+.row{
+  display:grid;grid-template-columns:74px minmax(0,1fr) auto;
+  gap:14px;align-items:center;
+  padding:11px 4px;border-bottom:1px solid var(--rule);
+}
+.row.flash{animation:flash .9s ease}
+@keyframes flash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){
+  .row.flash{animation:none}
+  .bar i{transition:none}
+}
+
+.code{
+  font:620 12px var(--f-mono);letter-spacing:.01em;
+  border:1px solid var(--rule-2);border-radius:5px;
+  padding:4px 0;text-align:center;color:var(--ink);
+  background:var(--surface);cursor:pointer;
+}
+.code:hover{border-color:var(--accent);color:var(--accent)}
+.code[data-done="1"]{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+
+.slot{font-size:14px;font-weight:560}
+.desc{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.tag{
+  font:600 9.5px/1 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;
+  padding:3.5px 6px;border-radius:4px;
+}
+.tag.new{background:var(--accent-soft);color:var(--accent)}
+.tag.rep{background:var(--surface-2);color:var(--ink-3)}
+.tag.dup{background:var(--warn-soft);color:var(--warn)}
+.tag.src{background:var(--good-soft);color:var(--good)}
+.tag.jump{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.tag.jump:hover{background:var(--warn);color:var(--paper)}
+.desc.note{color:var(--warn);font-weight:520}
+
+/* ------------------------------------------------------------- bubbles */
+.strip{display:flex;gap:6px;align-items:center}
+.bub{
+  width:30px;height:30px;border-radius:50%;flex:none;cursor:pointer;padding:0;
+  border:1.5px solid var(--rule-2);background:var(--surface);color:var(--ink-3);
+  font:640 11px/1 var(--f-mono);letter-spacing:.02em;
+  display:grid;place-items:center;
+  transition:background .13s ease,border-color .13s ease,color .13s ease;
+}
+.bub:hover{border-color:var(--graphite);color:var(--ink)}
+.bub[data-opt="1"]{border-style:dashed}
+.bub[aria-pressed="true"]{
+  background:var(--graphite);border-color:var(--graphite);color:var(--graphite-ink);
+}
+.strip .all{
+  width:auto;height:30px;border-radius:7px;padding:0 9px;
+  border:1.5px solid var(--rule-2);background:var(--surface);color:var(--ink-3);
+  font:600 10px/1 var(--f-mono);letter-spacing:.08em;cursor:pointer;
+}
+.strip .all:hover{border-color:var(--graphite);color:var(--ink)}
+
+.legend{
+  display:flex;flex-wrap:wrap;gap:16px;align-items:center;
+  margin:16px 0 0;padding:12px 14px;
+  background:var(--surface);border:1px solid var(--rule);border-radius:9px;
+  font-size:12.5px;color:var(--ink-2);
+}
+.legend b{color:var(--ink);font-weight:600}
+.legend .k{display:flex;align-items:center;gap:7px}
+
+/* ------------------------------------------------------- spreadsheet */
+.sheetwrap{
+  /* its own scroll box in both axes, so the sticky header actually sticks */
+  overflow:auto;max-height:min(72vh,760px);
+  border:1px solid var(--rule);border-radius:10px;
+  background:var(--surface);margin-top:16px;overscroll-behavior:contain;
+}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:8px 11px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+thead th{
+  position:sticky;top:0;z-index:2;background:var(--surface-2);
+  font:600 9.5px/1.4 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-3);border-bottom:1.5px solid var(--rule-2);
+}
+thead th.mid{text-align:center}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface-2) 50%,transparent)}
+tbody tr:hover td{background:var(--accent-soft)}
+td.id{font:620 12px var(--f-mono)}
+td.mid{text-align:center}
+td.num{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink-2)}
+td.wide{white-space:normal;min-width:270px;color:var(--ink-2);font-size:12px}
+td.state{font:620 11px var(--f-mono);color:var(--ink-3)}
+td.state[data-on="1"]{color:var(--good)}
+.chk{
+  width:22px;height:22px;border-radius:5px;padding:0;cursor:pointer;
+  border:1.5px solid var(--rule-2);background:var(--surface);color:transparent;
+  font:700 12px/1 var(--f-ui);display:grid;place-items:center;
+  transition:background .13s ease,border-color .13s ease;
+}
+.chk:hover{border-color:var(--graphite)}
+.chk[data-opt="1"]{border-style:dashed}
+.chk[aria-pressed="true"]{background:var(--graphite);border-color:var(--graphite);color:var(--graphite-ink)}
+body.sheetmode .controls{position:static;backdrop-filter:none}
+.sheetbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.sheetbar .grow{flex:1}
+
+/* ---------------------------------------------------------------- misc */
+.panel{
+  margin-top:26px;padding:16px 18px;background:var(--surface);
+  border:1px solid var(--rule);border-radius:10px;
+}
+.panel h3{font-size:13px;font-weight:640;margin-bottom:6px}
+.panel p{font-size:12.5px;color:var(--ink-2);margin:0 0 10px}
+textarea{
+  width:100%;min-height:74px;font:11.5px/1.45 var(--f-mono);
+  background:var(--surface-2);color:var(--ink);
+  border:1px solid var(--rule-2);border-radius:7px;padding:9px;resize:vertical;
+}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(140%);
+  background:var(--ink);color:var(--paper);
+  padding:11px 17px;border-radius:9px;font-size:13px;font-weight:520;
+  box-shadow:var(--shadow);z-index:60;transition:transform .26s cubic-bezier(.2,.9,.3,1);
+  max-width:min(90vw,460px);text-align:center;
+  opacity:0;visibility:hidden;
+}
+.toast.up{opacity:1;visibility:visible}
+.toast.up{transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--rule);
+  font-size:12px;color:var(--ink-3)}
+footer a{color:var(--ink-2)}
+
+@media (max-width:860px){
+  .meters{grid-template-columns:repeat(2,1fr)}
+  .meter.total{grid-column:span 2}
+}
+@media (max-width:620px){
+  .wrap{padding:20px 14px 90px}
+  .row{grid-template-columns:64px minmax(0,1fr);gap:10px}
+  .strip{grid-column:1/-1;justify-content:flex-start}
+  .meters{grid-template-columns:repeat(2,1fr)}
+  .meter.total{grid-column:span 2}
+  h1{font-size:23px}
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="spine" aria-hidden="true"></div>
+      <div>
+        <p class="eyebrow">ACT practice log</p>
+        <h1>Red Book Ledger</h1>
+        <p class="sub">15 editions &middot; 74 test slots &middot; only <b>20 distinct tests</b></p>
+      </div>
+    </div>
+    <div class="hbtns">
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="backupBtn" type="button">Backup</button>
+    </div>
+  </header>
+
+  <section class="meters" id="meters" aria-label="Progress by section"></section>
+  <p class="hint" id="hint"></p>
+
+  <div class="controls">
+    <div class="tabs" role="tablist" aria-label="View">
+      <button class="tab" role="tab" id="tab-book"    aria-selected="true"  type="button">By book</button>
+      <button class="tab" role="tab" id="tab-test"    aria-selected="false" type="button">By test</button>
+      <button class="tab" role="tab" id="tab-subject" aria-selected="false" type="button">By subject</button>
+      <button class="tab" role="tab" id="tab-sheet"   aria-selected="false" type="button">Spreadsheet</button>
+    </div>
+    <div id="filterSlot"></div>
+  </div>
+
+  <main id="view"></main>
+
+  <div class="legend">
+    <span class="k"><span class="bub" aria-hidden="true" style="cursor:default">R</span> <span>not done</span></span>
+    <span class="k"><span class="bub" aria-pressed="true" aria-hidden="true" style="cursor:default">R</span> <span>done</span></span>
+    <span class="k"><span class="bub" data-opt="1" aria-hidden="true" style="cursor:default">S</span> <span>optional (Science, enhanced tests only)</span></span>
+    <span><b>E</b> English &middot; <b>M</b> Math &middot; <b>R</b> Reading &middot; <b>S</b> Science</span>
+    <span class="k"><span class="tag src">= 2017 June ACT</span>
+      <span>the real ACT this reprints &mdash; skip it if you already did that QAS</span></span>
+  </div>
+
+  <div class="panel" id="backupPanel" hidden>
+    <h3>Back up or move your progress</h3>
+    <textarea id="backupBox" spellcheck="false" aria-label="Backup code"></textarea>
+    <p id="backupSummary" style="margin:8px 0 0"></p>
+    <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
+      <button class="btn" id="copyBtn" type="button">Copy</button>
+      <button class="btn" id="restoreBtn" type="button">Restore from pasted text</button>
+      <button class="btn" id="resetBtn" type="button">Clear everything</button>
+    </div>
+  </div>
+
+  <footer>
+    Mapping assembled from Quantum ACT Prep's per-form pages, publisher test counts, and ACT's own
+    confirmation that the Real Guide 1st and 2nd editions carry identical tests. The 2018-19 edition's
+    slot order is inferred. Science is optional on the enhanced-format tests, so it is tracked but kept
+    out of the core count. The Writing essay is not tracked.
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =============================================================== data */
+const LEG = ["E","M","R","S"], LEG_OPT = [];
+const ENH = ["E","M","R","S"], ENH_OPT = ["S"];
+
+// twin = another test built from the same exam. Doing both is close to wasted time.
+const TESTS = [
+  ["RG-T1","Retired ACT form reprinted in the Real Guide. ACT never gave it a public form code.","legacy",[],""],
+  ["RG-T2","Retired ACT form reprinted in the Real Guide. ACT never gave it a public form code.","legacy",[],""],
+  ["RG-T3","Retired ACT form reprinted in the Real Guide. ACT never gave it a public form code.","legacy",[],""],
+  ["RG-T4","Retired ACT form. One of the two tests added in the 3rd edition.","legacy",[["16MC3","Shares math with"]],"About half of its math was recycled into 16MC3."],
+  ["RG-T5","Retired ACT form. One of the two tests added in the 3rd edition.","legacy",[],""],
+  ["16MC1","Spliced test: ~40 of the 60 math questions come from the 2015 June ACT (73C); the rest are recycled Real Guide questions.","legacy",[],"Partly overlaps 73C and the Real Guide tests."],
+  ["16MC2","Spliced test: mix of the 2015 April ACT (73G) and the Real Guide.","legacy",[],"Partly overlaps 73G and the Real Guide tests."],
+  ["16MC3","Spliced test: about half the math is the 2015 April ACT (73G), the rest is Real Guide Test 4.","legacy",[["RG-T4","Shares math with"]],"Shares about half its math with RG-T4."],
+  ["18MC4","Identical to the 2017 June ACT (Form 74C).","legacy",[],""],
+  ["19MC5","Identical to the 2017 December ACT (Form A10, a.k.a. 75E).","legacy",[],""],
+  ["20MC6","Identical to the 2018 June ACT (Form A11).","legacy",[],""],
+  ["20MC8","Identical to the 2020 July ACT (Form C01). Printed as 21MC8 in the 2024-2025 guide.","legacy",["25MC4"],"25MC4 is this same exam, trimmed to the enhanced format."],
+  ["22MC9","Identical to the 2019 December ACT (Form C03).","legacy",["25MC3"],"25MC3 is this same exam, trimmed to the enhanced format."],
+  ["23MC1","Identical to the 2021 December ACT (Form E23).","legacy",["25MC2"],"25MC2 is this same exam, trimmed to the enhanced format."],
+  ["24MC1","The only genuinely new material in years: the math looks original, though the Reading section is the 2023 June ACT (Form F12). 60 math questions.","legacy",[["25MC1","Fuller version of"]],"The fuller version of 25MC1 \u2014 same math questions, 60 of them instead of 45. Do this one, not 25MC1."],
+  ["25MC1","24MC1 cut down to the enhanced format: the 45 math questions are drawn straight from 24MC1's 60.","enhanced",[["24MC1","Subset of"]],"Nothing here that isn't in 24MC1. It is also the free ACT Practice Test 1 \u2014 you never need to buy it.",1],
+  ["25MC2","The 2021 December ACT (Form E23) trimmed to the enhanced format.","enhanced",["23MC1"],""],
+  ["25MC3","The 2019 December ACT (Form C03) trimmed to the enhanced format.","enhanced",["22MC9"],""],
+  ["25MC4","The 2020 July ACT (Form C01) trimmed to the enhanced format.","enhanced",["20MC8"],""],
+  ["26MC1","Identical to the 2025 October ACT (Form J08), with the experimental questions left in.","enhanced",[],""]
+].map(([id,desc,fmt,twins,note,free])=>({
+  id,desc,fmt,note,free:!!free,
+  twins: twins.map(x=>Array.isArray(x)?x:[x,"Same exam as"]),
+  sections: fmt==="enhanced"?ENH:LEG,
+  optional: fmt==="enhanced"?ENH_OPT:LEG_OPT
+}));
+
+const T = Object.fromEntries(TESTS.map(t=>[t.id,t]));
+
+/*
+  The other way these tests duplicate: most are reprints of a real administered ACT
+  that also circulates on its own as a released/QAS PDF. Doing the QAS and then the
+  book test is the same silent repeat as owning two editions.
+  kind: "full" = the whole test, "part" = only some sections or questions.
+*/
+const SOURCE={
+  "16MC1":["2015 June ACT (Form 73C)","part"],
+  "16MC2":["2015 April ACT (Form 73G)","part"],
+  "16MC3":["2015 April ACT (Form 73G)","part"],
+  "18MC4":["2017 June ACT (Form 74C)","full"],
+  "19MC5":["2017 December ACT (Form A10 / 75E)","full"],
+  "20MC6":["2018 June ACT (Form A11)","full"],
+  "20MC8":["2020 July ACT (Form C01)","full"],
+  "22MC9":["2019 December ACT (Form C03)","full"],
+  "23MC1":["2021 December ACT (Form E23)","full"],
+  "24MC1":["2023 June ACT (Form F12), Reading only","part"],
+  "25MC1":["ACT's free 2025-26 Practice Test 1","full"],
+  "25MC2":["2021 December ACT (Form E23)","part"],
+  "25MC3":["2019 December ACT (Form C03)","part"],
+  "25MC4":["2020 July ACT (Form C01)","part"],
+  "26MC1":["2025 October ACT (Form J08)","full"]
+};
+TESTS.forEach(t=>{ const x=SOURCE[t.id]; t.src=x?x[0]:""; t.srcKind=x?x[1]:"" });
+
+const BOOKS = [
+  ["Real ACT Prep Guide, 1st ed.","Peterson's 2004","",
+    [["Test 1","RG-T1"],["Test 2","RG-T2"],["Test 3","RG-T3"]]],
+  ["Real ACT Prep Guide, 2nd ed.","Peterson's 2007","ACT confirmed the tests are identical to the 1st edition. Only the cover and the advice chapters changed.",
+    [["Test 1","RG-T1"],["Test 2","RG-T2"],["Test 3","RG-T3"]]],
+  ["Real ACT Prep Guide, 3rd ed.","Peterson's 2011","Same first three tests as before, page numbering unchanged. Two tests added.",
+    [["Test 1","RG-T1"],["Test 2","RG-T2"],["Test 3","RG-T3"],["Test 4","RG-T4"],["Test 5","RG-T5"]]],
+  ["Real ACT Prep Guide, Wiley reprint","Wiley 2016","A straight reprint of the 3rd edition. Nothing new.",
+    [["Test 1","RG-T1"],["Test 2","RG-T2"],["Test 3","RG-T3"],["Test 4","RG-T4"],["Test 5","RG-T5"]]],
+  ["Official ACT Prep Guide 2016-2017","Wiley 2016","The first Wiley-branded Official guide. All three tests new to print.",
+    [["Test 1","16MC1"],["Test 2","16MC2"],["Test 3","16MC3"]]],
+  ["Official ACT Prep Guide 2018","Wiley 2017","Zero new tests. Identical line-up to 2016-2017.",
+    [["Test 1","16MC1"],["Test 2","16MC2"],["Test 3","16MC3"]]],
+  ["Official ACT Prep Guide 2018-19","Wiley 2018","Inferred: the blurb promises four tests, one never-before-seen. Slot order for tests 1-3 is assumed.",
+    [["Test 1","16MC1"],["Test 2","16MC2"],["Test 3","16MC3"],["Test 4","18MC4"]]],
+  ["Official ACT Prep Guide 2019-2020","Wiley 2019","",
+    [["Test 1","16MC1"],["Test 2","16MC2"],["Test 3","16MC3"],["Test 4","18MC4"],["Test 5","19MC5"]]],
+  ["Official ACT Prep Guide 2020-2021","Wiley 2020","16MC3 is dropped here and never comes back.",
+    [["Test 1","20MC6"],["Test 2","16MC1"],["Test 3","16MC2"],["Test 4","18MC4"],["Test 5","19MC5"]]],
+  ["Official ACT Prep Guide 2021-2022","Wiley 2021","",
+    [["Test 1","20MC8"],["Test 2","16MC1"],["Test 3","16MC2"],["Test 4","18MC4"],["Test 5","19MC5"],["Test 6","20MC6"]]],
+  ["Official ACT Prep Guide 2022-2023","Wiley 2022","",
+    [["Test 1","22MC9"],["Test 2","16MC2"],["Test 3","18MC4"],["Test 4","19MC5"],["Test 5","20MC6"],["Test 6","20MC8"],["Test 7 (bonus/online)","16MC1"]]],
+  ["Official ACT Prep Guide 2023-2024","Wiley 2023","",
+    [["Test 1","23MC1"],["Test 2","18MC4"],["Test 3","19MC5"],["Test 4","20MC6"],["Test 5","20MC8"],["Test 6","22MC9"],["Test 7","16MC1"],["Test 8","16MC2"]]],
+  ["Official ACT Prep Guide 2024-2025","Wiley 2024","Nine tests: six in print, three more online only. The 2020 July ACT is printed here as 21MC8.",
+    [["Print 1 = Digital 1","24MC1"],["Print 2 = Digital 5","19MC5"],["Print 3 = Digital 8","20MC6"],["Print 4 = Digital 6","20MC8"],["Print 5 = Digital 7","22MC9"],["Print 6 = Digital 2","23MC1"],["Digital 3, online only","16MC2"],["Digital 4, online only","18MC4"],["Digital 9, online only","16MC1"]]],
+  ["Official ACT Prep Guide 2025-2026","Wiley 2025","The first enhanced-ACT edition. All four tests are reworked older forms, not new material.",
+    [["Test 1","25MC1"],["Test 2","25MC2"],["Test 3","25MC3"],["Test 4","25MC4"]]],
+  ["Official ACT Prep Guide 2026-2027","Wiley 2026","Only Test 1 is new against the 2025-2026 edition.",
+    [["Test 1","26MC1"],["Test 2","25MC2"],["Test 3","25MC3"],["Test 4","25MC4"]]]
+].map(([name,year,note,slots])=>({name,year,note,slots}));
+
+// where each test first appears, and how many books carry it
+const debut={}, spread={};
+BOOKS.forEach(b=>b.slots.forEach(([,id])=>{
+  if(!(id in debut)) debut[id]=b.name;
+  spread[id]=(spread[id]||0)+1;
+}));
+
+const SECNAME={E:"English",M:"Math",R:"Reading",S:"Science"};
+
+// newest first on screen; the source arrays stay chronological so "first appeared in" holds
+const BOOKS_R=[...BOOKS].reverse(), TESTS_R=[...TESTS].reverse();
+
+/* =============================================================== state */
+/*
+  Storage format "RBL2 <fp> <hex>".
+
+  Four sections fit in one nibble (E=1 M=2 R=4 S=8), so each test is a single hex
+  digit and the whole ledger is one digit per test, in CANON order. Trailing zeros
+  are dropped. 20 fully-marked tests encode as 30 characters instead of ~450 of
+  repeated JSON keys.
+
+  CANON is APPEND-ONLY. New tests belong at the end of TESTS; inserting one shifts
+  every later digit and silently rewrites saved progress. <fp> fingerprints the
+  order so that mistake is caught and refused instead of corrupting data.
+*/
+const KEY="actRedBookLedger.v2", KEY_OLD="actRedBookLedger.v1", KEY_THEME="actRedBookLedger.theme";
+const BITS={E:1,M:2,R:4,S:8}, SECS=["E","M","R","S"];
+const CANON=TESTS.map(t=>t.id);
+
+function fingerprint(str){            // FNV-1a, 4 chars of base36
+  let h=0x811c9dc5;
+  for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0 }
+  return (h>>>0).toString(36).slice(-4).padStart(4,"0");
+}
+const FP=fingerprint(CANON.join(","));
+
+function encode(state){
+  let hex="";
+  CANON.forEach(id=>{
+    let m=0; SECS.forEach(sec=>{ if(state[id+":"+sec]) m|=BITS[sec] });
+    hex+=m.toString(16).toUpperCase();
+  });
+  return "RBL2 "+FP+" "+hex.replace(/0+$/,"");
+}
+
+// returns a state object, null if unreadable, or "ORDER" if the code predates a
+// reordering of CANON and cannot be trusted
+function decode(txt){
+  txt=String(txt||"").trim();
+  if(txt.startsWith("{")) return decodeLegacy(txt);
+  const m=txt.match(/^RBL2\s+([0-9a-z]{4})\s*([0-9A-Fa-f]*)$/);
+  if(!m) return null;
+  if(m[1]!==FP) return "ORDER";
+  const out={}, hex=m[2].toUpperCase();
+  for(let i=0;i<hex.length && i<CANON.length;i++){
+    const v=parseInt(hex[i],16);
+    SECS.forEach(sec=>{ if(v&BITS[sec]) out[CANON[i]+":"+sec]=1 });
+  }
+  return out;
+}
+
+function decodeLegacy(txt){           // the old one-key-per-section JSON
+  try{
+    const raw=JSON.parse(txt);
+    if(!raw||typeof raw!=="object"||Array.isArray(raw)) return null;
+    const out={};
+    Object.keys(raw).forEach(k=>{
+      const [id,sec]=k.split(":");
+      if(raw[k] && T[id] && SECS.includes(sec)) out[k]=1;   // drops the old ":W" marks
+    });
+    return out;
+  }catch(e){ return null }
+}
+
+let done = load();
+function load(){
+  for(const k of [KEY,KEY_OLD]){
+    let v=null; try{ v=localStorage.getItem(k) }catch(e){}
+    if(!v) continue;
+    const d=decode(v);
+    if(d && d!=="ORDER") return d;
+  }
+  return {};
+}
+function save(){ try{ localStorage.setItem(KEY,encode(done)) }catch(e){} }
+const isDone=(id,s)=>!!done[id+":"+s];
+const coreOf=t=>t.sections.filter(s=>!t.optional.includes(s));
+const testComplete=t=>coreOf(t).every(s=>isDone(t.id,s));
+
+function stateSummary(state){
+  const tests=CANON.filter(id=>SECS.some(sec=>state[id+":"+sec])).length;
+  const marks=Object.keys(state).length;
+  return marks ? marks+" section"+(marks===1?"":"s")+" across "+tests+" test"+(tests===1?"":"s")
+               : "nothing marked yet";
+}
+
+/* =============================================================== render */
+const view=document.getElementById("view");
+const filterSlot=document.getElementById("filterSlot");
+let mode="book", bookFilter="all", subjFilter="R", sheetRows="tests";
+
+function bubble(id,s){
+  const t=T[id], opt=t.optional.includes(s), on=isDone(id,s);
+  const b=document.createElement("button");
+  b.type="button"; b.className="bub"; b.textContent=s;
+  b.setAttribute("aria-pressed",on?"true":"false");
+  b.setAttribute("aria-label",SECNAME[s]+" on "+id+(opt?" (optional)":""));
+  b.title=SECNAME[s]+(opt?" \u2014 optional":"");
+  if(opt) b.dataset.opt="1";
+  b.addEventListener("click",()=>toggle(id,s));
+  return b;
+}
+
+function strip(id,only){
+  const t=T[id], el=document.createElement("div");
+  el.className="strip";
+  (only?[only]:t.sections).forEach(s=>el.appendChild(bubble(id,s)));
+  if(!only){
+    const all=document.createElement("button");
+    all.type="button"; all.className="all";
+    const full=t.sections.every(s=>isDone(id,s));
+    all.textContent=full?"CLEAR":"ALL";
+    all.setAttribute("aria-label",(full?"Clear":"Fill")+" every section on "+id);
+    all.addEventListener("click",()=>setAll(id,!full));
+    el.appendChild(all);
+  }
+  return el;
+}
+
+function row(id,slotLabel,tagHTML,only){
+  const t=T[id], r=document.createElement("div");
+  r.className="row"; r.dataset.test=id;
+  const code=document.createElement("button");
+  code.type="button"; code.className="code"; code.textContent=id;
+  code.dataset.done=testComplete(t)?"1":"0";
+  code.setAttribute("aria-label","Where "+id+" appears");
+  code.addEventListener("click",()=>whereElse(id));
+
+  // twin and free-elsewhere flags travel with the test, so they show in every view
+  let flags="";
+  if(t.src) flags+=tag("src",(t.srcKind==="full"?"= ":"from ")+t.src);
+  if(t.free) flags+=tag("dup","Free from ACT");
+  t.twins.forEach(([tw,verb])=>{
+    flags+='<span class="tag dup jump" role="button" tabindex="0" data-jump="'+tw+'">'+verb+' '+tw+'</span>';
+  });
+
+  const mid=document.createElement("div");
+  mid.innerHTML='<div class="slot"></div><div class="desc"></div>'+
+    (t.note?'<div class="desc note"></div>':'')+
+    '<div class="tags">'+(tagHTML||"")+flags+'</div>';
+  mid.querySelector(".slot").textContent=slotLabel;
+  mid.querySelector(".desc").textContent=t.desc;
+  if(t.note) mid.querySelectorAll(".desc")[1].textContent=t.note;
+  mid.querySelectorAll("[data-jump]").forEach(el=>{
+    const go=()=>jumpTo(el.dataset.jump);
+    el.addEventListener("click",go);
+    el.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();go()} });
+  });
+
+  r.append(code,mid,strip(id,only));
+  return r;
+}
+
+function tag(cls,txt){ return '<span class="tag '+cls+'">'+txt+'</span>' }
+
+function jumpTo(id){
+  mode="test";
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.id==="tab-test")));
+  render();
+  const r=document.querySelector('.row[data-test="'+id+'"]');
+  if(r){ r.scrollIntoView({behavior:"smooth",block:"center"}); mark(id) }
+  toast("Jumped to "+id);
+}
+
+function render(){
+  view.innerHTML=""; filterSlot.innerHTML="";
+  document.body.classList.toggle("sheetmode",mode==="sheet");
+
+  if(mode==="book"){
+    const sel=document.createElement("select");
+    sel.setAttribute("aria-label","Filter to one book");
+    sel.innerHTML='<option value="all">Every book, newest first (74 slots)</option>'+
+      BOOKS_R.map(b=>'<option value="'+BOOKS.indexOf(b)+'"></option>').join("");
+    BOOKS_R.forEach((b,i)=>{ sel.options[i+1].textContent=b.name });
+    sel.value=bookFilter;
+    sel.addEventListener("change",()=>{bookFilter=sel.value;render()});
+    filterSlot.appendChild(sel);
+
+    const list=bookFilter==="all"?BOOKS_R:[BOOKS[+bookFilter]];
+    list.forEach(b=>{
+      const sec=document.createElement("section"); sec.className="book";
+      const doneCount=b.slots.filter(([,id])=>testComplete(T[id])).length;
+      const h=document.createElement("div"); h.className="bookhead";
+      h.innerHTML='<h2></h2><span class="yr"></span><span class="tally">'+
+        doneCount+" / "+b.slots.length+" done</span>";
+      h.querySelector("h2").textContent=b.name;
+      h.querySelector(".yr").textContent=b.year;
+      sec.appendChild(h);
+      if(b.note){
+        const n=document.createElement("p"); n.className="booknote"; n.textContent=b.note;
+        sec.appendChild(n);
+      }
+      b.slots.forEach(([label,id])=>{
+        let tg = debut[id]===b.name ? tag("new","New here")
+               : tag("rep","Also in "+(spread[id]-1)+" other book"+(spread[id]-1===1?"":"s"));
+        sec.appendChild(row(id,label,tg));
+      });
+      view.appendChild(sec);
+    });
+  }
+
+  if(mode==="test"){
+    const sec=document.createElement("section"); sec.className="book";
+    const h=document.createElement("div"); h.className="bookhead";
+    const n=TESTS.filter(testComplete).length;
+    h.innerHTML='<h2>All 20 distinct tests</h2><span class="yr">newest first</span>'+
+      '<span class="tally">'+n+" / 20 done</span>";
+    sec.appendChild(h);
+    TESTS_R.forEach(t=>{
+      let tg=tag("rep","In "+spread[t.id]+" book"+(spread[t.id]===1?"":"s"))+
+             tag(t.fmt==="enhanced"?"new":"rep",t.fmt==="enhanced"?"Enhanced":"Legacy");
+      sec.appendChild(row(t.id,"First in "+debut[t.id],tg));
+    });
+    view.appendChild(sec);
+  }
+
+  if(mode==="subject"){
+    const sel=document.createElement("select");
+    sel.setAttribute("aria-label","Pick a subject");
+    sel.innerHTML=Object.keys(SECNAME).map(s=>'<option value="'+s+'"></option>').join("");
+    Object.keys(SECNAME).forEach((s,i)=>{ sel.options[i].textContent=SECNAME[s]+" only" });
+    sel.value=subjFilter;
+    sel.addEventListener("change",()=>{subjFilter=sel.value;render()});
+    filterSlot.appendChild(sel);
+
+    const pool=TESTS_R.filter(t=>t.sections.includes(subjFilter));
+    const n=pool.filter(t=>isDone(t.id,subjFilter)).length;
+    const sec=document.createElement("section"); sec.className="book";
+    const h=document.createElement("div"); h.className="bookhead";
+    h.innerHTML='<h2></h2><span class="yr">one bubble per test</span>'+
+      '<span class="tally">'+n+" / "+pool.length+" done</span>";
+    h.querySelector("h2").textContent=SECNAME[subjFilter]+" across every test";
+    sec.appendChild(h);
+    const todo=pool.filter(t=>!isDone(t.id,subjFilter));
+    const p=document.createElement("p"); p.className="booknote";
+    p.textContent = todo.length
+      ? todo.length+" test"+(todo.length===1?"":"s")+" still need "+SECNAME[subjFilter]+
+        ". Next up: "+todo.slice(0,3).map(t=>t.id).join(", ")+(todo.length>3?"\u2026":"")
+      : "Every "+SECNAME[subjFilter]+" section is done.";
+    sec.appendChild(p);
+    pool.forEach(t=>{
+      const tg=tag("rep","In "+spread[t.id]+" book"+(spread[t.id]===1?"":"s"));
+      sec.appendChild(row(t.id,"First in "+debut[t.id],tg,subjFilter));
+    });
+    view.appendChild(sec);
+  }
+
+  if(mode==="sheet"){
+    const sel=document.createElement("select");
+    sel.setAttribute("aria-label","What the rows are");
+    sel.innerHTML='<option value="tests">One row per distinct test (20)</option>'+
+                  '<option value="slots">One row per book slot (74)</option>';
+    sel.value=sheetRows;
+    sel.addEventListener("change",()=>{sheetRows=sel.value;render()});
+    filterSlot.appendChild(sel);
+
+    const byTest = sheetRows==="tests";
+    const cols = byTest
+      ? ["Test","Format","First appeared in","Books","E","M","R","S","Core","Same exam as","Also released as","What it actually is"]
+      : ["Edition","Published","Slot","Test","New?","E","M","R","S","Core","Also released as","What it actually is"];
+    const wrap=document.createElement("div"); wrap.className="sheetwrap";
+    const tbl=document.createElement("table");
+    tbl.innerHTML="<thead><tr>"+cols.map(c=>
+      '<th class="'+("EMRS".includes(c)&&c.length===1?"mid":"")+'"></th>').join("")+"</tr></thead>";
+    [...tbl.querySelectorAll("th")].forEach((th,i)=>{ th.textContent=cols[i] });
+    const tb=document.createElement("tbody");
+
+    const emit=(t,lead)=>{
+      const tr=document.createElement("tr"); tr.dataset.test=t.id;
+      lead.forEach(([txt,cls])=>{
+        const td=document.createElement("td"); td.className=cls||""; td.textContent=txt; tr.appendChild(td);
+      });
+      ["E","M","R","S"].forEach(sec=>{
+        const td=document.createElement("td"); td.className="mid";
+        if(t.sections.includes(sec)) td.appendChild(check(t.id,sec)); else td.textContent="\u2013";
+        tr.appendChild(td);
+      });
+      const st=document.createElement("td"); st.className="state";
+      const ok=testComplete(t); st.dataset.on=ok?"1":"0"; st.textContent=ok?"DONE":"\u2014";
+      tr.appendChild(st);
+      if(byTest){
+        const tw=document.createElement("td");
+        tw.textContent=t.twins.map(x=>x[0]).join(", ")||"\u2013"; tr.appendChild(tw);
+      }
+      const sc=document.createElement("td");
+      sc.textContent=t.src?(t.srcKind==="full"?t.src:t.src+" (part)"):"\u2013";
+      tr.appendChild(sc);
+      const w=document.createElement("td"); w.className="wide"; w.textContent=t.desc; tr.appendChild(w);
+      tb.appendChild(tr);
+    };
+
+    if(byTest){
+      TESTS_R.forEach(t=>emit(t,[[t.id,"id"],[t.fmt==="enhanced"?"Enhanced":"Legacy"],
+        [debut[t.id]],[String(spread[t.id]),"num"]]));
+    }else{
+      BOOKS_R.forEach(b=>b.slots.forEach(([label,id])=>
+        emit(T[id],[[b.name],[b.year],[label],[id,"id"],[debut[id]===b.name?"NEW":""]])));
+    }
+    tbl.appendChild(tb); wrap.appendChild(tbl); view.appendChild(wrap);
+
+    const bar=document.createElement("div"); bar.className="sheetbar";
+    bar.innerHTML='<span class="grow" style="font-size:12px;color:var(--ink-3)">'+
+      (byTest?"20 distinct tests":"74 book slots")+
+      ' \u00b7 tick a box and every row for that test updates</span>';
+    const dl=document.createElement("button");
+    dl.className="btn"; dl.type="button"; dl.id="csvBtn"; dl.textContent="Save as CSV";
+    dl.addEventListener("click",()=>saveCSV(cols,byTest));
+    const cp=document.createElement("button");
+    cp.className="btn"; cp.type="button"; cp.textContent="Copy as CSV";
+    cp.addEventListener("click",async()=>{
+      try{ await navigator.clipboard.writeText(buildCSV(cols,byTest)); toast("Spreadsheet copied \u2014 paste into Excel or Sheets") }
+      catch(e){ toast("Clipboard blocked here. Use Save as CSV instead.") }
+    });
+    bar.append(dl,cp); view.appendChild(bar);
+  }
+
+  meters();
+}
+
+// a spreadsheet wants a checkbox, not a bubble; same state underneath
+function check(id,sec){
+  const t=T[id], opt=t.optional.includes(sec), on=isDone(id,sec);
+  const b=document.createElement("button");
+  b.type="button"; b.className="chk"; b.textContent="\u2713";
+  b.setAttribute("aria-pressed",on?"true":"false");
+  b.setAttribute("aria-label",SECNAME[sec]+" on "+id+(opt?" (optional)":""));
+  if(opt) b.dataset.opt="1";
+  b.addEventListener("click",()=>toggle(id,sec));
+  return b;
+}
+
+const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+function buildCSV(cols,byTest){
+  const lines=[cols.map(q).join(",")];
+  const cells=(t,lead)=>{
+    const r=lead.slice();
+    ["E","M","R","S"].forEach(sec=>
+      r.push(t.sections.includes(sec)?(isDone(t.id,sec)?"yes":"no"):"n/a"));
+    r.push(testComplete(t)?"done":"");
+    if(byTest) r.push(t.twins.map(x=>x[0]).join(" / "));
+    r.push(t.src?(t.srcKind==="full"?t.src:t.src+" (part)"):"");
+    r.push(t.desc);
+    return r.map(q).join(",");
+  };
+  if(byTest) TESTS_R.forEach(t=>lines.push(cells(t,[t.id,
+    t.fmt==="enhanced"?"Enhanced":"Legacy",debut[t.id],spread[t.id]])));
+  else BOOKS_R.forEach(b=>b.slots.forEach(([label,id])=>
+    lines.push(cells(T[id],[b.name,b.year,label,id,debut[id]===b.name?"NEW":""]))));
+  return lines.join("\r\n");
+}
+
+async function saveCSV(cols,byTest){
+  const csv=buildCSV(cols,byTest);
+  const base="red-book-ledger-"+(byTest?"tests":"book-slots");
+  // published on claude.ai the viewer must confirm the save; opened from disk the
+  // browser handles it directly. Neither path is available in the other's context.
+  const api = window.claude && typeof window.claude.use==="function"
+    ? await window.claude.use("downloads").catch(()=>null) : null;
+  if(api){
+    for(const ext of ["csv","txt"]){
+      try{ await api.save({filename:base+"."+ext,data:csv}); toast("Saved "+base+"."+ext); return }
+      catch(err){
+        const code=err&&err.code;
+        if(code==="extension_not_enabled") continue;           // retry as .txt
+        if(code==="declined") { toast("Save cancelled"); return }
+        if(code==="rate_limited"){ toast("A save prompt is already open"); return }
+        toast("Could not save here \u2014 use Copy as CSV instead"); return;
+      }
+    }
+    toast("Could not save here \u2014 use Copy as CSV instead"); return;
+  }
+  try{
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+    const a=document.createElement("a");
+    a.href=url; a.download=base+".csv"; document.body.appendChild(a); a.click();
+    a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast("Saved "+base+".csv");
+  }catch(e){ toast("Could not save here \u2014 use Copy as CSV instead") }
+}
+
+function meters(){
+  const m=document.getElementById("meters");
+  let coreDone=0, coreTot=0;
+  TESTS.forEach(t=>coreOf(t).forEach(s=>{coreTot++; if(isDone(t.id,s)) coreDone++}));
+  const cells=[{k:"total",lbl:"Core sections",a:coreDone,b:coreTot}];
+  Object.keys(SECNAME).forEach(s=>{
+    const pool=TESTS.filter(t=>t.sections.includes(s));
+    cells.push({k:s,lbl:SECNAME[s],a:pool.filter(t=>isDone(t.id,s)).length,b:pool.length});
+  });
+  m.innerHTML=cells.map(c=>{
+    const pct=c.b?Math.round(c.a/c.b*100):0;
+    return '<div class="meter '+(c.k==="total"?"total ":"")+(c.a===c.b&&c.b?"full":"")+'">'+
+      '<div class="lbl"><span class="eyebrow">'+c.lbl+'</span></div>'+
+      '<div class="num">'+c.a+'<small> / '+c.b+'</small></div>'+
+      '<div class="bar"><i style="width:'+pct+'%"></i></div></div>';
+  }).join("");
+  const left=coreTot-coreDone;
+  document.getElementById("hint").textContent = left
+    ? left+" core sections left across 20 distinct tests. Science is optional on the enhanced tests and counted separately."
+    : "Every core section on every distinct test is done.";
+}
+
+/* =============================================================== actions */
+// a twin still untouched after you finish a test is the thing most worth saying out loud
+function twinWarning(id){
+  const live=T[id].twins.map(x=>x[0]).filter(tw=>!testComplete(T[tw]));
+  return live.length ? "  Skip "+live.join(" and ")+" \u2014 same exam." : "";
+}
+function toggle(id,s){
+  const now=!isDone(id,s);
+  if(now) done[id+":"+s]=1; else delete done[id+":"+s];
+  save(); render(); mark(id);
+  const others=spread[id]-1;
+  toast(now
+    ? SECNAME[s]+" marked on "+id+(others?" \u2014 updated in "+others+" other book"+(others===1?"":"s"):"")+
+      (testComplete(T[id])?twinWarning(id):"")
+    : SECNAME[s]+" cleared on "+id);
+}
+function setAll(id,on){
+  T[id].sections.forEach(s=>{ if(on) done[id+":"+s]=1; else delete done[id+":"+s] });
+  save(); render(); mark(id);
+  const others=spread[id]-1;
+  toast(on
+    ? id+" fully marked"+(others?" \u2014 updated in "+others+" other book"+(others===1?"":"s"):"")+twinWarning(id)
+    : id+" cleared");
+}
+function mark(id){
+  document.querySelectorAll('.row[data-test="'+id+'"]').forEach(r=>{
+    r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash");
+  });
+}
+function whereElse(id){
+  const where=BOOKS.filter(b=>b.slots.some(([,x])=>x===id)).map(b=>b.name.replace("Official ACT Prep Guide ","").replace("Real ACT Prep Guide, ",""));
+  toast(id+" is in "+where.length+" book"+(where.length===1?"":"s")+": "+where.join(" \u00b7 "));
+}
+
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("up");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("up"),3400);
+}
+
+/* =============================================================== chrome */
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    mode=btn.id.replace("tab-","");
+    document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b===btn)));
+    render();
+  });
+});
+
+const themeBtn=document.getElementById("themeBtn");
+function systemDark(){ return matchMedia("(prefers-color-scheme: dark)").matches }
+let forced=localStorage.getItem(KEY_THEME)||"";
+function applyTheme(){
+  if(forced) document.documentElement.setAttribute("data-theme",forced);
+  else document.documentElement.removeAttribute("data-theme");
+  const dark = forced ? forced==="dark" : systemDark();
+  themeBtn.textContent = dark?"Light":"Dark";
+}
+themeBtn.addEventListener("click",()=>{
+  const dark = forced ? forced==="dark" : systemDark();
+  forced = dark?"light":"dark";
+  try{ localStorage.setItem(KEY_THEME,forced) }catch(e){}
+  applyTheme();
+});
+applyTheme();
+
+const panel=document.getElementById("backupPanel"), box=document.getElementById("backupBox");
+document.getElementById("backupBtn").addEventListener("click",()=>{
+  panel.hidden=!panel.hidden;
+  if(!panel.hidden){ refreshBackup(); panel.scrollIntoView({behavior:"smooth",block:"nearest"}) }
+});
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  box.select();
+  try{ await navigator.clipboard.writeText(box.value); toast("Copied to clipboard") }
+  catch(e){ toast("Press Cmd+C to copy the selected text") }
+});
+function refreshBackup(){
+  box.value=encode(done);
+  const el=document.getElementById("backupSummary");
+  if(el) el.textContent="This code holds "+stateSummary(done)+".";
+}
+document.getElementById("restoreBtn").addEventListener("click",()=>{
+  const next=decode(box.value);
+  if(next==="ORDER"){ toast("That code was made by a different version of this page and cannot be read safely"); return }
+  if(!next){ toast("That does not look like a backup code. Paste the whole line, starting with RBL2."); return }
+  done=next; save(); render(); refreshBackup();
+  toast("Restored \u2014 "+stateSummary(done));
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(!confirm("Clear every mark? This cannot be undone.")) return;
+  done={}; save(); render(); refreshBackup(); toast("Cleared");
+});
+
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
+render();
+</script>
