@@ -332,6 +332,8 @@ footer a{color:var(--ink-2)}
       <button class="tab" role="tab" id="tab-book"    aria-selected="true"  type="button">By book</button>
       <button class="tab" role="tab" id="tab-test"    aria-selected="false" type="button">By test</button>
       <button class="tab" role="tab" id="tab-subject" aria-selected="false" type="button">By subject</button>
+      <button class="tab" role="tab" id="tab-free"    aria-selected="false" type="button">Free tests</button>
+      <button class="tab" role="tab" id="tab-tir"     aria-selected="false" type="button">Released / TIR</button>
       <button class="tab" role="tab" id="tab-sheet"   aria-selected="false" type="button">Spreadsheet</button>
     </div>
     <div id="filterSlot"></div>
@@ -345,7 +347,9 @@ footer a{color:var(--ink-2)}
     <span class="k"><span class="bub" data-opt="1" aria-hidden="true" style="cursor:default">S</span> <span>optional (Science, enhanced tests only)</span></span>
     <span><b>E</b> English &middot; <b>M</b> Math &middot; <b>R</b> Reading &middot; <b>S</b> Science</span>
     <span class="k"><span class="tag src">= 2017 June ACT</span>
-      <span>the real ACT this reprints &mdash; skip it if you already did that QAS</span></span>
+      <span>the real ACT this reprints &mdash; that row shares this mark</span></span>
+    <span class="k"><span class="tag dup">Same exam as 23MC1</span>
+      <span>same content under another name &mdash; marking either marks both</span></span>
   </div>
 
   <div class="panel" id="backupPanel" hidden>
@@ -364,6 +368,10 @@ footer a{color:var(--ink-2)}
     confirmation that the Real Guide 1st and 2nd editions carry identical tests. The 2018-19 edition's
     slot order is inferred. Science is optional on the enhanced-format tests, so it is tracked but kept
     out of the core count. The Writing essay is not tracked.
+    Tests that are the same content under two names move together, including an enhanced-format trim and
+    the full legacy test it was cut from &mdash; marking the shorter one marks the longer one. The spliced
+    16MC tests are the exception: they share questions with 73C, 73G and RG-T4 but neither contains the
+    other, so those stay independent and are only flagged.
   </footer>
 </div>
 
@@ -430,6 +438,159 @@ const SOURCE={
 };
 TESTS.forEach(t=>{ const x=SOURCE[t.id]; t.src=x?x[0]:""; t.srcKind=x?x[1]:"" });
 
+/*
+  ACT's free "Preparing for the ACT" booklet. Not red-book content, but it repeats the
+  same way: one form was handed out for several years running, so the rows below are
+  already de-duplicated. Only ONE of these is also a red-book test - 25MC1 - and that
+  row deliberately reuses the same id so a mark in either place counts once.
+*/
+const FREETESTS=[
+  ["59F","Given away as the 2005-06 booklet.","legacy","2003 January ACT"],
+  ["61C","Given away as the 2007-08 and 2008-09 booklets.","legacy","2006 January ACT"],
+  ["64E","Given away as the 2009-10 and 2011-12 booklets.","legacy","2007 April ACT"],
+  ["67C","Given away as the 2014-15 booklet.","legacy","2009 June ACT"],
+  ["1572CPRE","Given away as the 2015-16, 2016-17 and 2017-18 booklets - one form, three years.","legacy","a pre-release variant of 72C, the 2014 June ACT"],
+  ["74F","Given away as the 2018-19, 2019-20 and 2020-21 booklets. Also coded 1874FPRE.","legacy","2017 April ACT"],
+  ["2176CPRE","Given away as the 2021-22, 2022-23 and 2023-24 booklets - one form, three years.","legacy",""],
+  ["25MC5","ACT's free enhanced-format Practice Test 2, 2025-26.","enhanced",""]
+].map(([id,desc,fmt,src])=>({
+  id,desc,fmt,src,srcKind:src?"full":"",twins:[],note:"",free:true,isFree:true,
+  sections: fmt==="enhanced"?ENH:LEG,
+  optional: fmt==="enhanced"?ENH_OPT:LEG_OPT
+}));
+FREETESTS.forEach(t=>{ T[t.id]=t });
+
+// the free line-up in display order; 25MC1 appears here AND in the books
+
+/*
+  Released administered ACTs. ACT's Test Information Release returns the booklet and
+  key for the December, April and June US national dates; other forms here reached the
+  public by other routes. These are the tests the "Also released as" badges point at.
+
+  When a released form IS a tracked test, the row reuses that test's id so the mark is
+  literally the same mark - sit the 2017 June ACT and 18MC4 goes green by itself.
+*/
+const TIRS=[
+  ["2026 June","J04","","enh",""],
+  ["2026 April","J01","","enh",""],
+  ["2025 October","J08","26MC1","enh","Reprinted as 26MC1 in the 2026-2027 guide"],
+  ["2025 February","Z14","","leg","International / alternate form"],
+  ["2024 December","H31","","leg",""],
+  ["2024 September","H11","","leg",""],
+  ["2024 June","G20","","leg",""],
+  ["2024 April","G19","","leg",""],
+  ["2023 September","G01","","leg",""],
+  ["2023 June","F12","","leg","Its Reading section was reused as 24MC1's Reading"],
+  ["2023 April","Z18","","leg","International / alternate form"],
+  ["2023 April","F11","","leg",""],
+  ["2022 December","F07","","leg",""],
+  ["2022 June","E26","","leg",""],
+  ["2022 April","Z08","","leg","International / alternate form"],
+  ["2022 April","E25","","leg",""],
+  ["2021 December","E23","23MC1","leg","Reprinted as 23MC1, trimmed as 25MC2"],
+  ["2021 June","D06","","leg",""],
+  ["2021 April","Z04","","leg","International / alternate form"],
+  ["2021 April","D05","","leg",""],
+  ["2020 December","D03","","leg",""],
+  ["2020 July","C01","20MC8","leg","Reprinted as 20MC8 (21MC8), trimmed as 25MC4"],
+  ["2020 June","C02","","leg",""],
+  ["2019 December","C03","22MC9","leg","Reprinted as 22MC9, trimmed as 25MC3"],
+  ["2019 June","B02","","leg",""],
+  ["2019 April","Z15","","leg","International / alternate form"],
+  ["2019 April","B04","","leg",""],
+  ["2018 December","B05","","leg",""],
+  ["2018 June","A11","20MC6","leg","Reprinted as 20MC6"],
+  ["2018 April","A09","","leg",""],
+  ["2017 December","A10","19MC5","leg","Also coded 75E. Reprinted as 19MC5"],
+  ["2017 June","74C","18MC4","leg","Reprinted as 18MC4"],
+  ["2017 April","74F","74F","leg","Given away as the 2018-19 to 2020-21 free booklet"],
+  ["2016 December","74H","","leg",""],
+  ["2016 June","72F","","leg",""],
+  ["2016 April","73E","","leg",""],
+  ["2015 December","72E","","leg",""],
+  ["2015 June","73C","","leg","About 40 of its math questions were reused in 16MC1"],
+  ["2015 April","73G","","leg","About half its math was reused in 16MC2 and 16MC3"],
+  ["2014 December","72G","","leg",""],
+  ["2014 June","72C","","leg","The free 2015-18 booklet (1572CPRE) is a variant of this"],
+  ["2014 April","71H","","leg",""],
+  ["2013 December","71E","","leg",""],
+  ["2013 June","71C","","leg",""],
+  ["2013 April","71G","","leg",""],
+  ["2012 December","71A","","leg",""],
+  ["2012 June","70C","","leg",""],
+  ["2012 April","70G","","leg",""],
+  ["2011 December","70A","","leg",""],
+  ["2011 June","69F","","leg",""],
+  ["2011 April","67F","","leg",""],
+  ["2010 December","69A","","leg",""],
+  ["2010 June","68C","","leg",""],
+  ["2010 April","68G","","leg",""],
+  ["2009 December","68A","","leg",""],
+  ["2009 June","67C","67C","leg","Given away as the 2014-15 free booklet"],
+  ["2009 April","66F","","leg",""],
+  ["2008 December","67A","","leg",""],
+  ["2008 June","66C","","leg",""],
+  ["2008 April","65D","","leg",""],
+  ["2007 December","65E","","leg",""],
+  ["2007 June","65C","","leg",""],
+  ["2007 April","64E","64E","leg","Given away as the 2009-10 and 2011-12 free booklets"],
+  ["2006 December","63D","","leg",""],
+  ["2006 June","63F","","leg",""],
+  ["2006 April","63E","","leg",""],
+  ["2005 December","63C","","leg",""],
+  ["2005 April","60E","","leg",""]
+].map(([when,form,sameAs,f,note])=>({when,form,sameAs,note,id:sameAs||form,
+  fmt:f==="enh"?"enhanced":"legacy"}));
+
+// only released forms that are not already a tracked test need their own storage slot
+TIRS.forEach(x=>{
+  if(T[x.id]) return;
+  T[x.id]={id:x.id,desc:"",fmt:x.fmt,src:"",srcKind:"",
+    twins:[],note:"",isTir:true,
+    sections:x.fmt==="enhanced"?ENH:LEG, optional:x.fmt==="enhanced"?ENH_OPT:LEG_OPT};
+});
+const CANON_TIR=[...new Set(TIRS.map(x=>x.id))].filter(id=>T[id].isTir);
+
+/*
+  Tests that are the SAME CONTENT under two ids, so a mark on one is a mark on both.
+  Identical tests already share a single id and need nothing here; this covers the
+  pairs that stayed separate:
+    - an enhanced-format trim and the full legacy test it was cut from (subset)
+    - a section that is bit-for-bit the same test in two places (secs limits it)
+  Deliberately NOT here: the spliced 16MC tests against 73C / 73G / RG-T4. Those
+  share some questions but neither contains the other, so auto-marking would lie.
+  [idA, idB, sections or null for all]
+*/
+const MIRROR=[
+  ["24MC1","25MC1",null],
+  ["23MC1","25MC2",null],
+  ["22MC9","25MC3",null],
+  ["20MC8","25MC4",null],
+  ["24MC1","F12",["R"]]
+];
+
+// every id that must move together with (id, sec) - walks the graph so chains hold
+function mirrorTargets(id,sec){
+  const seen=new Set([id]), queue=[id];
+  while(queue.length){
+    const cur=queue.shift();
+    MIRROR.forEach(([a,b,secs])=>{
+      if(secs && !secs.includes(sec)) return;
+      const other = a===cur ? b : (b===cur ? a : null);
+      if(other && !seen.has(other) && T[other] && T[other].sections.includes(sec)){
+        seen.add(other); queue.push(other);
+      }
+    });
+  }
+  return [...seen];
+}
+
+const FREE_ROWS=[
+  ...FREETESTS.slice(0,7).map(t=>[t.id,t.desc]),
+  ["25MC1","ACT's free enhanced-format Practice Test 1, 2025-26. This is also Test 1 of the 2025-2026 red book - one test, two places."],
+  ["25MC5",FREETESTS[7].desc]
+].reverse();
+
 const BOOKS = [
   ["Real ACT Prep Guide, 1st ed.","Peterson's 2004","",
     [["Test 1","RG-T1"],["Test 2","RG-T2"],["Test 3","RG-T3"]]],
@@ -491,21 +652,39 @@ const BOOKS_R=[...BOOKS].reverse(), TESTS_R=[...TESTS].reverse();
 const KEY="actRedBookLedger.v2", KEY_OLD="actRedBookLedger.v1", KEY_THEME="actRedBookLedger.theme";
 const BITS={E:1,M:2,R:4,S:8}, SECS=["E","M","R","S"];
 const CANON=TESTS.map(t=>t.id);
+// second, independent segment so adding it did not disturb the book fingerprint,
+// and every RBL2 code written before the free tests existed still decodes
+const CANON_FREE=FREETESTS.map(t=>t.id);
+const CANON_TIR_IDS=CANON_TIR;   // third segment, same append-only rule
 
 function fingerprint(str){            // FNV-1a, 4 chars of base36
   let h=0x811c9dc5;
   for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0 }
   return (h>>>0).toString(36).slice(-4).padStart(4,"0");
 }
-const FP=fingerprint(CANON.join(","));
+const FP=fingerprint(CANON.join(",")), FP_FREE=fingerprint(CANON_FREE.join(",")),
+      FP_TIR=fingerprint(CANON_TIR_IDS.join(","));
 
-function encode(state){
+function packSeg(state,ids){
   let hex="";
-  CANON.forEach(id=>{
+  ids.forEach(id=>{
     let m=0; SECS.forEach(sec=>{ if(state[id+":"+sec]) m|=BITS[sec] });
     hex+=m.toString(16).toUpperCase();
   });
-  return "RBL2 "+FP+" "+hex.replace(/0+$/,"");
+  return hex.replace(/0+$/,"");
+}
+function unpackSeg(hex,ids,out){
+  hex=(hex||"").toUpperCase();
+  for(let i=0;i<hex.length && i<ids.length;i++){
+    const v=parseInt(hex[i],16);
+    SECS.forEach(sec=>{ if(v&BITS[sec]) out[ids[i]+":"+sec]=1 });
+  }
+}
+
+function encode(state){
+  return "RBL4 "+FP+" "+packSeg(state,CANON)+
+         " "+FP_FREE+" "+packSeg(state,CANON_FREE)+
+         " "+FP_TIR+" "+packSeg(state,CANON_TIR_IDS);
 }
 
 // returns a state object, null if unreadable, or "ORDER" if the code predates a
@@ -513,13 +692,17 @@ function encode(state){
 function decode(txt){
   txt=String(txt||"").trim();
   if(txt.startsWith("{")) return decodeLegacy(txt);
-  const m=txt.match(/^RBL2\s+([0-9a-z]{4})\s*([0-9A-Fa-f]*)$/);
+  // RBL2 = books only. RBL3 adds the free tests. RBL4 adds the released forms.
+  // Older codes stay readable because each segment is independently fingerprinted.
+  const m=txt.match(/^RBL([234])((?:\s+[0-9a-z]{4}\s*[0-9A-Fa-f]*)+)$/);
   if(!m) return null;
-  if(m[1]!==FP) return "ORDER";
-  const out={}, hex=m[2].toUpperCase();
-  for(let i=0;i<hex.length && i<CANON.length;i++){
-    const v=parseInt(hex[i],16);
-    SECS.forEach(sec=>{ if(v&BITS[sec]) out[CANON[i]+":"+sec]=1 });
+  const segs=[...m[2].matchAll(/([0-9a-z]{4})\s*([0-9A-Fa-f]*)/g)].map(x=>[x[1],x[2]]);
+  const plan=[[FP,CANON],[FP_FREE,CANON_FREE],[FP_TIR,CANON_TIR_IDS]];
+  const out={};
+  for(let i=0;i<segs.length;i++){
+    if(!plan[i]) break;
+    if(segs[i][0]!==plan[i][0]) return "ORDER";
+    unpackSeg(segs[i][1],plan[i][1],out);
   }
   return out;
 }
@@ -553,7 +736,8 @@ const coreOf=t=>t.sections.filter(s=>!t.optional.includes(s));
 const testComplete=t=>coreOf(t).every(s=>isDone(t.id,s));
 
 function stateSummary(state){
-  const tests=CANON.filter(id=>SECS.some(sec=>state[id+":"+sec])).length;
+  const tests=CANON.concat(CANON_FREE,CANON_TIR_IDS)
+    .filter(id=>SECS.some(sec=>state[id+":"+sec])).length;
   const marks=Object.keys(state).length;
   return marks ? marks+" section"+(marks===1?"":"s")+" across "+tests+" test"+(tests===1?"":"s")
                : "nothing marked yet";
@@ -562,7 +746,7 @@ function stateSummary(state){
 /* =============================================================== render */
 const view=document.getElementById("view");
 const filterSlot=document.getElementById("filterSlot");
-let mode="book", bookFilter="all", subjFilter="R", sheetRows="tests";
+let mode="book", bookFilter="all", subjFilter="R", sheetRows="tests", tirFilter="all";
 
 function bubble(id,s){
   const t=T[id], opt=t.optional.includes(s), on=isDone(id,s);
@@ -720,11 +904,81 @@ function render(){
     view.appendChild(sec);
   }
 
+  if(mode==="free"){
+    const sec=document.createElement("section"); sec.className="book";
+    const n=FREE_ROWS.filter(([id])=>testComplete(T[id])).length;
+    const h=document.createElement("div"); h.className="bookhead";
+    h.innerHTML='<h2>ACT\'s free practice tests</h2><span class="yr">newest first</span>'+
+      '<span class="tally">'+n+" / "+FREE_ROWS.length+" done</span>";
+    sec.appendChild(h);
+    const p=document.createElement("p"); p.className="booknote";
+    p.textContent="ACT hands out one form for several years running, so these rows are already "+
+      "de-duplicated - nine booklets' worth of years, nine distinct tests. Only one of them is also "+
+      "a red-book test: the 2025-26 Practice Test 1 is 25MC1, and marking it here marks it there too. "+
+      "The five Real Guide tests do not overlap these at all.";
+    sec.appendChild(p);
+    FREE_ROWS.forEach(([id,label])=>{
+      const t=T[id];
+      const tg = t.isFree ? tag("rep","Free from ACT")
+                          : tag("dup","Also red book 2025-2026 Test 1");
+      sec.appendChild(row(id,label,tg));
+    });
+    view.appendChild(sec);
+  }
+
+  if(mode==="tir"){
+    const sel=document.createElement("select");
+    sel.setAttribute("aria-label","Filter released forms");
+    sel.innerHTML='<option value="all">Every released form (' + TIRS.length + ')</option>'+
+                  '<option value="linked">Only ones that are also a book or free test</option>'+
+                  '<option value="todo">Only ones I have not done</option>';
+    sel.value=tirFilter;
+    sel.addEventListener("change",()=>{tirFilter=sel.value;render()});
+    filterSlot.appendChild(sel);
+
+    let list=TIRS;
+    if(tirFilter==="linked") list=TIRS.filter(x=>x.sameAs);
+    if(tirFilter==="todo")   list=TIRS.filter(x=>!testComplete(T[x.id]));
+
+    const sec=document.createElement("section"); sec.className="book";
+    const doneN=TIRS.filter(x=>testComplete(T[x.id])).length;
+    const h=document.createElement("div"); h.className="bookhead";
+    h.innerHTML='<h2>Released ACTs</h2><span class="yr">newest first</span>'+
+      '<span class="tally">'+doneN+" / "+TIRS.length+" done</span>";
+    sec.appendChild(h);
+    const p=document.createElement("p"); p.className="booknote";
+    p.textContent="Real administered tests that reached the public - Test Information Release covers the "+
+      "December, April and June US national dates, and other forms here got out by other routes. "+
+      "Ten of them are also a red-book or free test, and those rows share the same mark: sit the "+
+      "2017 June ACT here and 18MC4 goes green on its own.";
+    sec.appendChild(p);
+    if(!list.length){
+      const e=document.createElement("p"); e.className="booknote"; e.textContent="Nothing left in this filter.";
+      sec.appendChild(e);
+    }
+    list.forEach(x=>{
+      // when sameAs IS the form code the row already is that test - no self-link, no repeat
+      const selfSame = x.sameAs===x.form;
+      let tg = (x.sameAs && !selfSame) ? tag("rep","Form "+x.form) : "";
+      if(x.sameAs && !selfSame)
+        tg+='<span class="tag dup jump" role="button" tabindex="0" data-jump="'+x.sameAs+'">Also '+x.sameAs+'</span>';
+      const r=row(x.id,x.when+" ACT",tg);
+      if(x.note && !selfSame){
+        const n=document.createElement("div"); n.className="desc note"; n.textContent=x.note;
+        r.children[1].insertBefore(n,r.children[1].querySelector(".tags"));
+      }
+      sec.appendChild(r);
+    });
+    view.appendChild(sec);
+  }
+
   if(mode==="sheet"){
     const sel=document.createElement("select");
     sel.setAttribute("aria-label","What the rows are");
     sel.innerHTML='<option value="tests">One row per distinct test (20)</option>'+
-                  '<option value="slots">One row per book slot (74)</option>';
+                  '<option value="slots">One row per book slot (74)</option>'+
+                  '<option value="free">The free ACT tests (9)</option>'+
+                  '<option value="tir">Released / TIR forms (' + TIRS.length + ')</option>';
     sel.value=sheetRows;
     sel.addEventListener("change",()=>{sheetRows=sel.value;render()});
     filterSlot.appendChild(sel);
@@ -732,6 +986,10 @@ function render(){
     const byTest = sheetRows==="tests";
     const cols = byTest
       ? ["Test","Format","First appeared in","Books","E","M","R","S","Core","Same exam as","Also released as","What it actually is"]
+      : sheetRows==="free"
+      ? ["Test","Format","E","M","R","S","Core","Also released as","Given away as"]
+      : sheetRows==="tir"
+      ? ["Administered","Form","Format","E","M","R","S","Core","Also tracked as","Notes"]
       : ["Edition","Published","Slot","Test","New?","E","M","R","S","Core","Also released as","What it actually is"];
     const wrap=document.createElement("div"); wrap.className="sheetwrap";
     const tbl=document.createElement("table");
@@ -740,7 +998,7 @@ function render(){
     [...tbl.querySelectorAll("th")].forEach((th,i)=>{ th.textContent=cols[i] });
     const tb=document.createElement("tbody");
 
-    const emit=(t,lead)=>{
+    const emit=(t,lead,extraA,extraB)=>{
       const tr=document.createElement("tr"); tr.dataset.test=t.id;
       lead.forEach(([txt,cls])=>{
         const td=document.createElement("td"); td.className=cls||""; td.textContent=txt; tr.appendChild(td);
@@ -758,15 +1016,23 @@ function render(){
         tw.textContent=t.twins.map(x=>x[0]).join(", ")||"\u2013"; tr.appendChild(tw);
       }
       const sc=document.createElement("td");
-      sc.textContent=t.src?(t.srcKind==="full"?t.src:t.src+" (part)"):"\u2013";
+      sc.textContent=extraA!==undefined ? extraA
+                   : (t.src?(t.srcKind==="full"?t.src:t.src+" (part)"):"\u2013");
       tr.appendChild(sc);
-      const w=document.createElement("td"); w.className="wide"; w.textContent=t.desc; tr.appendChild(w);
+      const w=document.createElement("td"); w.className="wide";
+      w.textContent=extraB!==undefined ? (extraB||"\u2013") : t.desc;
+      tr.appendChild(w);
       tb.appendChild(tr);
     };
 
     if(byTest){
       TESTS_R.forEach(t=>emit(t,[[t.id,"id"],[t.fmt==="enhanced"?"Enhanced":"Legacy"],
         [debut[t.id]],[String(spread[t.id]),"num"]]));
+    }else if(sheetRows==="free"){
+      FREE_ROWS.forEach(([id])=>emit(T[id],[[id,"id"],[T[id].fmt==="enhanced"?"Enhanced":"Legacy"]]));
+    }else if(sheetRows==="tir"){
+      TIRS.forEach(x=>emit(T[x.id],[[x.when],[x.form,"id"],
+        [x.fmt==="enhanced"?"Enhanced":"Legacy"]],x.sameAs||"\u2013",x.note));
     }else{
       BOOKS_R.forEach(b=>b.slots.forEach(([label,id])=>
         emit(T[id],[[b.name],[b.year],[label],[id,"id"],[debut[id]===b.name?"NEW":""]])));
@@ -775,7 +1041,8 @@ function render(){
 
     const bar=document.createElement("div"); bar.className="sheetbar";
     bar.innerHTML='<span class="grow" style="font-size:12px;color:var(--ink-3)">'+
-      (byTest?"20 distinct tests":"74 book slots")+
+      (byTest?"20 distinct tests":sheetRows==="free"?"9 free ACT tests":
+       sheetRows==="tir"?TIRS.length+" released forms":"74 book slots")+
       ' \u00b7 tick a box and every row for that test updates</span>';
     const dl=document.createElement("button");
     dl.className="btn"; dl.type="button"; dl.id="csvBtn"; dl.textContent="Save as CSV";
@@ -807,18 +1074,23 @@ function check(id,sec){
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 function buildCSV(cols,byTest){
   const lines=[cols.map(q).join(",")];
-  const cells=(t,lead)=>{
+  const cells=(t,lead,extraA,extraB)=>{
     const r=lead.slice();
     ["E","M","R","S"].forEach(sec=>
       r.push(t.sections.includes(sec)?(isDone(t.id,sec)?"yes":"no"):"n/a"));
     r.push(testComplete(t)?"done":"");
     if(byTest) r.push(t.twins.map(x=>x[0]).join(" / "));
-    r.push(t.src?(t.srcKind==="full"?t.src:t.src+" (part)"):"");
-    r.push(t.desc);
+    r.push(extraA!==undefined ? extraA : (t.src?(t.srcKind==="full"?t.src:t.src+" (part)"):""));
+    r.push(extraB!==undefined ? extraB : t.desc);
     return r.map(q).join(",");
   };
   if(byTest) TESTS_R.forEach(t=>lines.push(cells(t,[t.id,
     t.fmt==="enhanced"?"Enhanced":"Legacy",debut[t.id],spread[t.id]])));
+  else if(sheetRows==="free") FREE_ROWS.forEach(([id])=>
+    lines.push(cells(T[id],[id,T[id].fmt==="enhanced"?"Enhanced":"Legacy"])));
+  else if(sheetRows==="tir") TIRS.forEach(x=>
+    lines.push(cells(T[x.id],[x.when,x.form,x.fmt==="enhanced"?"Enhanced":"Legacy"],
+      x.sameAs||"",x.note)));
   else BOOKS_R.forEach(b=>b.slots.forEach(([label,id])=>
     lines.push(cells(T[id],[b.name,b.year,label,id,debut[id]===b.name?"NEW":""]))));
   return lines.join("\r\n");
@@ -876,28 +1148,32 @@ function meters(){
 }
 
 /* =============================================================== actions */
-// a twin still untouched after you finish a test is the thing most worth saying out loud
-function twinWarning(id){
-  const live=T[id].twins.map(x=>x[0]).filter(tw=>!testComplete(T[tw]));
-  return live.length ? "  Skip "+live.join(" and ")+" \u2014 same exam." : "";
+function setSec(id,sec,on){
+  const hit=mirrorTargets(id,sec);
+  hit.forEach(x=>{ if(on) done[x+":"+sec]=1; else delete done[x+":"+sec] });
+  return hit;
+}
+function alsoText(hit,id){
+  const others=hit.filter(x=>x!==id);
+  return others.length ? " and on "+others.join(", ")+" (same content)" : "";
 }
 function toggle(id,s){
   const now=!isDone(id,s);
-  if(now) done[id+":"+s]=1; else delete done[id+":"+s];
-  save(); render(); mark(id);
-  const others=spread[id]-1;
+  const hit=setSec(id,s,now);
+  save(); render(); hit.forEach(mark);
+  const books=spread[id]-1;
   toast(now
-    ? SECNAME[s]+" marked on "+id+(others?" \u2014 updated in "+others+" other book"+(others===1?"":"s"):"")+
-      (testComplete(T[id])?twinWarning(id):"")
-    : SECNAME[s]+" cleared on "+id);
+    ? SECNAME[s]+" marked on "+id+(books>0?" \u2014 updated in "+books+" other book"+(books===1?"":"s"):"")+alsoText(hit,id)
+    : SECNAME[s]+" cleared on "+id+alsoText(hit,id));
 }
 function setAll(id,on){
-  T[id].sections.forEach(s=>{ if(on) done[id+":"+s]=1; else delete done[id+":"+s] });
-  save(); render(); mark(id);
-  const others=spread[id]-1;
-  toast(on
-    ? id+" fully marked"+(others?" \u2014 updated in "+others+" other book"+(others===1?"":"s"):"")+twinWarning(id)
-    : id+" cleared");
+  const hit=new Set();
+  T[id].sections.forEach(s=>setSec(id,s,on).forEach(x=>hit.add(x)));
+  save(); render(); hit.forEach(mark);
+  const books=spread[id]-1;
+  toast((on?id+" fully marked":id+" cleared")+
+    (on&&books>0?" \u2014 updated in "+books+" other book"+(books===1?"":"s"):"")+
+    alsoText([...hit],id));
 }
 function mark(id){
   document.querySelectorAll('.row[data-test="'+id+'"]').forEach(r=>{
@@ -905,6 +1181,8 @@ function mark(id){
   });
 }
 function whereElse(id){
+  if(T[id].isFree){ toast(id+" is a free ACT release, not part of any red book"); return }
+  if(T[id].isTir){ toast(id+" is a released ACT administration, not part of any red book"); return }
   const where=BOOKS.filter(b=>b.slots.some(([,x])=>x===id)).map(b=>b.name.replace("Official ACT Prep Guide ","").replace("Real ACT Prep Guide, ",""));
   toast(id+" is in "+where.length+" book"+(where.length===1?"":"s")+": "+where.join(" \u00b7 "));
 }
