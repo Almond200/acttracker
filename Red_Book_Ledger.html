@@ -671,7 +671,9 @@ function packSeg(state,ids){
     let m=0; SECS.forEach(sec=>{ if(state[id+":"+sec]) m|=BITS[sec] });
     hex+=m.toString(16).toUpperCase();
   });
-  return hex.replace(/0+$/,"");
+  // trailing zeros are implied, but keep at least one digit: an empty segment
+  // would collide with the next fingerprint when the code is split apart
+  return hex.replace(/0+$/,"") || "0";
 }
 function unpackSeg(hex,ids,out){
   hex=(hex||"").toUpperCase();
@@ -694,15 +696,20 @@ function decode(txt){
   if(txt.startsWith("{")) return decodeLegacy(txt);
   // RBL2 = books only. RBL3 adds the free tests. RBL4 adds the released forms.
   // Older codes stay readable because each segment is independently fingerprinted.
-  const m=txt.match(/^RBL([234])((?:\s+[0-9a-z]{4}\s*[0-9A-Fa-f]*)+)$/);
-  if(!m) return null;
-  const segs=[...m[2].matchAll(/([0-9a-z]{4})\s*([0-9A-Fa-f]*)/g)].map(x=>[x[1],x[2]]);
+  if(!/^RBL[234](\s|$)/.test(txt)) return null;
+  // split on single spaces and read by position. An all-zero segment saved by an
+  // older build is an empty token here, which keeps its slot instead of vanishing.
+  const tok=txt.replace(/[\t\n\r]+/g," ").split(" ").slice(1);
   const plan=[[FP,CANON],[FP_FREE,CANON_FREE],[FP_TIR,CANON_TIR_IDS]];
   const out={};
-  for(let i=0;i<segs.length;i++){
-    if(!plan[i]) break;
-    if(segs[i][0]!==plan[i][0]) return "ORDER";
-    unpackSeg(segs[i][1],plan[i][1],out);
+  for(let i=0;i<plan.length;i++){
+    const fp=tok[i*2];
+    if(fp===undefined) break;              // segment absent: an earlier format
+    if(!/^[0-9a-z]{4}$/.test(fp)) return null;
+    if(fp!==plan[i][0]) return "ORDER";
+    const hex=tok[i*2+1]||"";
+    if(!/^[0-9A-Fa-f]*$/.test(hex)) return null;
+    unpackSeg(hex,plan[i][1],out);
   }
   return out;
 }
@@ -1057,6 +1064,7 @@ function render(){
   }
 
   meters();
+  if(typeof panel!=="undefined" && panel && !panel.hidden) refreshBackup();
 }
 
 // a spreadsheet wants a checkbox, not a bubble; same state underneath
